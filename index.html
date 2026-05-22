@@ -1,0 +1,1512 @@
+Grandma Versi Jelek Jir
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Photonic Mixer Pro v6.1 - BY IJUL</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; font-family: 'Segoe UI', sans-serif; color: #0ff; }
+        #viewport { width: 100%; height: 35vh; background: radial-gradient(circle at top, #2e2e2e 0%, #1a1a1a 100%); position: relative; touch-action: none; }
+        #mixer { width: 100%; height: 65vh; background: #111; border-top: 3px solid #444; display: flex; flex-direction: column; box-sizing: border-box; padding: 5px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-bottom: 80px; /* Jarak ekstra untuk tombol melayang di kanan bawah */ }
+        
+        /* Top bar: diatur agar tidak scrollable secara keseluruhan */
+        .top-bar { height: 45px; background: #000; border-bottom: 2px solid #333; display: flex; align-items: center; padding: 0 5px; gap: 8px; flex-shrink: 0; justify-content: space-between; overflow: hidden; }
+        .top-bar-left { display: flex; align-items: center; gap: 8px; flex: 1; overflow: hidden; }
+        .rec-btn { background: #300; color: #f00; border: 1px solid #600; font-size: 10px; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; flex-shrink: 0; }
+        .rec-btn.active { background: #f00; color: #fff; animation: blink 1s infinite; }
+        @keyframes blink { 0% {opacity: 1} 50% {opacity: 0.4} 100% {opacity: 1} }
+        
+        /* Floating IO Bar di Pojok Kanan Bawah (Ukuran Diperkecil) */
+        .floating-io-bar { position: fixed; bottom: 10px; right: 10px; display: flex; gap: 4px; z-index: 999; background: rgba(0, 0, 0, 0.85); padding: 4px; border-radius: 6px; border: 1px solid #0ff; box-shadow: 0 0 8px rgba(0, 255, 255, 0.25); }
+        .io-btn { background: #022; color: #0ff; border: 1px solid #055; font-size: 8px; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-weight: bold; text-transform: uppercase; }
+        .io-btn:hover { background: #044; color: #fff; border-color: #0ff; box-shadow: 0 0 6px #0ff; }
+        
+        .scene-bar { height: 40px; background: #0a0a1a; border-bottom: 1px solid #044; display: flex; align-items: center; padding: 0 5px; gap: 10px; flex-shrink: 0; }
+        .scene-grid { display: flex; gap: 5px; flex: 1; overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+        .scene-btn { min-width: 65px; height: 30px; background: #1a1a2a; border: 1px solid #077; color: #0ff; border-radius: 4px; font-size: 9px; cursor: pointer; position: relative; }
+        .scene-btn.filled { border-color: #0ff; box-shadow: inset 0 0 5px #044; }
+        .scene-btn.active { background: #0ff; color: #000; border-color: #fff; font-weight: bold; }
+
+        .frame-manager { background: #050505; border: 1px solid #333; margin-top: 5px; padding: 5px; border-radius: 4px; }
+        .frame-label { font-size: 9px; color: #aaa; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .frame-list { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 5px; min-height: 50px; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+        .frame-card { min-width: 60px; background: #222; border: 1px solid #444; border-radius: 3px; display: flex; flex-direction: column; align-items: center; padding: 3px; gap: 2px; position: relative; }
+        .frame-card.active { border-color: #0f0; background: #030; }
+        .frame-card input { width: 90%; background: #000; border: 1px solid #444; color: #0f0; font-size: 8px; text-align: center; }
+        .frame-del { position: absolute; top: -5px; right: -5px; background: #500; color: #fff; border: none; border-radius: 50%; width: 14px; height: 14px; font-size: 8px; cursor: pointer; }
+
+        .color-bar { height: 65px; background: #080808; border-bottom: 1px solid #222; display: flex; align-items: center; padding: 0 5px; gap: 10px; flex-shrink: 0; }
+        .color-steps-container { display: flex; gap: 5px; overflow-x: auto; flex: 1; padding: 2px 0; align-items: center; height: 100%; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+        .color-step-node { min-width: 65px; height: 35px; background: #222; border: 1px solid #444; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; font-size: 8px; position: relative; }
+        .color-step-node.active { border-color: #fff; box-shadow: 0 0 5px #fff; background: #333; }
+        .color-input-mini { width: 100%; height: 15px; border: none; padding: 0; background: none; cursor: pointer; }
+        .color-step-speed { width: 100%; background: #000; color: #0ff; border: 1px solid #333; font-size: 8px; text-align: center; }
+
+        /* Chase slots tetap dapat di-scroll ke samping dengan rapi */
+        .chase-grid { display: flex; gap: 5px; flex: 1; overflow-x: auto; padding: 0 5px; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+        .chase-btn { min-width: 50px; height: 32px; background: #222; border: 2px solid #444; color: #0ff; border-radius: 4px; font-size: 8px; cursor: pointer; flex-shrink: 0; position: relative; }
+        .chase-btn.filled { border-color: #0f0; color: #0f0; }
+        .chase-btn.active { background: #044; border-color: #0ff; box-shadow: 0 0 10px #0ff; }
+        
+        .color-chase-grid { display: flex; gap: 3px; background: #111; padding: 5px; border-left: 2px solid #333; }
+        .col-chase-btn { width: 35px; height: 35px; background: #222; border: 1px solid #444; color: #f0f; border-radius: 4px; font-size: 8px; cursor: pointer; }
+        .col-chase-btn.filled { border-color: #f0f; box-shadow: inset 0 0 5px #505; }
+        .col-chase-btn.active { background: #505; color: #fff; border-color: #f0f; }
+
+        .step-badge { position: absolute; top: -5px; right: -5px; background: #f00; color: #fff; font-size: 7px; padding: 1px 3px; border-radius: 10px; }
+        .fix-count-ctrl { display: flex; align-items: center; gap: 5px; background: #222; padding: 5px; border-radius: 4px; border: 1px solid #444; flex-shrink: 0; }
+        .btn-qty { background: #444; color: #fff; border: none; width: 25px; height: 25px; border-radius: 3px; cursor: pointer; font-weight: bold; }
+
+        .top-row { display: flex; flex-shrink: 0; padding-top: 5px; min-height: 300px; }
+        .panel-fix { width: 15%; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid #333; padding-right: 5px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+        .btn-fix { background: #222; border: 1px solid #444; color: #0ff; font-size: 9px; padding: 8px 2px; border-radius: 4px; cursor: pointer; text-align: center; }
+        .btn-fix.active { background: #0aa; color: #fff; }
+        
+        #fix-minibrute { background: #331; color: #ff0; border-color: #660; min-height: 50px; font-weight: bold; font-size: 11px; margin-top: 5px; }
+        #sel-minibrute { background: #222; color: #ffa500; border: 1px solid #ffa500; font-size: 9px; padding: 8px 2px; border-radius: 4px; cursor: pointer; }
+        #sel-minibrute.active { background: #ffa500; color: #000; }
+
+        .panel-faders { width: 65%; display: flex; flex-direction: column; padding: 0 8px; border-right: 1px solid #333; }
+        .fader-grid { display: flex; justify-content: space-around; height: 160px; gap: 2px; }
+        .fader-box { display: flex; flex-direction: column; align-items: center; flex: 1; }
+        .fader-box label { font-size: 8px; color: #888; margin-bottom: 4px; text-align: center; }
+        .slider-v { appearance: none; width: 20px; height: 100%; background: #222; border-radius: 4px; outline: none; -webkit-appearance: slider-vertical; }
+        .slider-v::-webkit-slider-thumb { appearance: none; width: 20px; height: 22px; background: #0ff; border-radius: 4px; border: 1px solid #fff; }
+
+        .settings-motion-row { display: flex; flex-direction: column; gap: 5px; background: #1a1a1a; border-radius: 8px; padding: 8px; margin-top: 5px; }
+        
+        /* Modifikasi Layout Tombol FX Otomatis agar muat slider di bawahnya */
+        .motion-grid { display: flex; gap: 6px; }
+        .fx-control-card { flex: 1; display: flex; flex-direction: column; background: #111; padding: 5px; border-radius: 6px; border: 1px solid #222; align-items: center; gap: 4px; }
+        .mini-fx-btn { width: 100%; background: #222; border: 1px solid #444; color: #0ff; font-size: 10px; font-weight: bold; padding: 8px 0; border-radius: 4px; cursor: pointer; }
+        .mini-fx-btn.active { background: #044; border-color: #0ff; }
+        .fx-speed-label { font-size: 7px; color: #ff0; }
+        .fx-speed-slider { appearance: none; width: 95%; height: 3px; background: #333; outline: none; border-radius: 2px; margin: 3px 0; }
+        .fx-speed-slider::-webkit-slider-thumb { appearance: none; width: 8px; height: 8px; background: #ff0; border-radius: 50%; cursor: pointer; }
+        
+        .btn-reset { flex: 0.6; background: #322; color: #f99; border: 1px solid #533; font-size: 9px; padding: 12px 0; border-radius: 4px; cursor: pointer; align-self: center; height: 40px; }
+
+        .sliders-h-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .setting-col { flex: 1; min-width: 80px; display: flex; flex-direction: column; gap: 2px; }
+        .setting-col label { font-size: 7px; color: #0f0; font-weight: bold; }
+        .slider-h { appearance: none; width: 100%; height: 4px; background: #333; border-radius: 2px; outline: none; }
+        .slider-h::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; background: #0f0; border-radius: 50%; }
+
+        .audio-row { display: flex; align-items: center; gap: 10px; background: #000; border: 1px solid #333; padding: 5px 10px; border-radius: 4px; margin-top: 5px; }
+        .audio-controls { display: flex; gap: 8px; align-items: center; }
+        .audio-btn { background: #222; color: #0ff; border: 1px solid #444; font-size: 9px; padding: 5px 8px; border-radius: 3px; cursor: pointer; }
+        #audio-visualizer { flex: 1; height: 15px; background: #050505; border-radius: 2px; overflow: hidden; display: flex; align-items: flex-end; gap: 1px; }
+        .vis-bar { flex: 1; background: #0f0; min-height: 1px; }
+
+        .panel-wheels { width: 20%; padding-left: 5px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+        .section-label { font-size: 8px; color: #fff; font-weight: bold; text-align: center; background: #333; padding: 2px; margin-top: 4px; }
+        .strobe-unit { display: flex; flex-direction: column; gap: 2px; background: #1a1a1a; padding: 4px; border-radius: 4px; border: 1px solid #333; }
+        .btn-strobe-big { background: #222; border: 1px solid #444; color: #0ff; padding: 8px 2px; border-radius: 4px; cursor: pointer; font-size: 9px; transition: all 0.2s; min-height: 35px; }
+        .btn-strobe-big.active { background: #0ff; color: #000; box-shadow: 0 0 8px #0ff; border-color: #fff; }
+        .strobe-spd { appearance: none; width: 100%; height: 3px; background: #444; outline: none; margin: 2px 0; }
+        .strobe-spd::-webkit-slider-thumb { appearance: none; width: 8px; height: 8px; background: #0ff; border-radius: 50%; }
+        
+        .btn-wheel { background: #222; border: 1px solid #444; color: #0ff; padding: 8px 2px; border-radius: 4px; font-size: 9px; cursor: pointer; }
+        .btn-wheel.active { background: #0ff; color: #000; }
+
+        #display { position: absolute; top: 10px; right: 15px; font-size: 10px; color: #0ff; background: rgba(0,0,0,0.8); padding: 4px 8px; border: 1px solid #0ff; z-index: 100; }
+        #status-msg { position: absolute; bottom: 10px; left: 10px; font-size: 10px; color: #f00; z-index: 100; font-weight: bold; }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="viewport">
+   
+</div>
+
+<div id="mixer">
+    <!-- Top bar dimodifikasi tanpa tombol save & load (Dipindahkan ke kanan bawah) -->
+    <div class="top-bar">
+        <div class="top-bar-left">
+            <button class="rec-btn" id="rec-toggle" onclick="toggleRecord()">REC CHASE</button>
+            <div class="chase-grid" id="chase-slots"></div>
+            <div class="fix-count-ctrl">
+                <button class="btn-qty" onclick="changeFixCount(-1)">-</button>
+                <span id="fix-qty-val" style="font-size: 10px; width: 20px; text-align: center;">6</span>
+                <button class="btn-qty" onclick="changeFixCount(1)">+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating IO Panel di Kanan Bawah (Ukuran mini) -->
+    <div class="floating-io-bar">
+        <button class="io-btn" onclick="saveProject()">SAVE PROJECT</button>
+        <button class="io-btn" onclick="document.getElementById('project-loader').click()">LOAD PROJECT</button>
+        <input type="file" id="project-loader" accept=".json" onchange="loadProject(this)">
+    </div>
+
+    <div class="frame-manager" id="mover-frame-manager" style="display:none;">
+        <div class="frame-label"><span>CHASE FRAME MANAGER</span><span id="chase-name-display">CHASE 1</span></div>
+        <div class="frame-list" id="mover-frames"></div>
+    </div>
+
+    <div class="scene-bar">
+        <div style="display:flex; flex-direction:column; gap:2px;">
+            <button class="rec-btn" id="rec-scene-toggle" onclick="toggleSceneRecord()" style="color:#0ff; border-color:#066; background:#011;">REC GOBO</button>
+        </div>
+        <div class="scene-grid" id="scene-slots"></div>
+    </div>
+
+    <div class="frame-manager" id="gobo-frame-manager" style="display:none;">
+        <div class="frame-label"><span>GOBO FRAME MANAGER</span><span id="gobo-name-display">GOBO 1</span></div>
+        <div class="frame-list" id="gobo-frames"></div>
+    </div>
+
+    <div class="color-bar">
+        <div style="display:flex; flex-direction:column; gap:2px;">
+            <button class="rec-btn" id="rec-color-toggle" onclick="toggleColorRecord()" style="color:#f0f; border-color:#606; background:#202;">REC COLOR</button>
+            <button class="audio-btn" style="font-size:7px; padding:2px;" onclick="addColorStep()">+ STEP</button>
+        </div>
+        <div class="color-steps-container" id="color-engine-container"></div>
+        <div class="color-chase-grid" id="color-chase-slots"></div>
+    </div>
+
+    <div class="top-row">
+        <div class="panel-fix">
+            <button class="btn-fix active" id="fix-all" onclick="selAll()">ALL MH</button>
+            <div id="fix-list" style="display:flex; flex-direction:column; gap:4px; margin:4px 0;"></div>
+            <div class="section-label">HARDWARE</div>
+            <button class="btn-fix" id="fix-minibrute">FLASH MB</button>
+            <button id="sel-minibrute" onclick="toggleMinibruteSelection()">SELECT MB</button>
+        </div>
+        
+        <div class="panel-faders">
+            <div class="fader-grid">
+                <div class="fader-box"><label>Dim</label><input type="range" class="slider-v" id="val-dim" min="0" max="100" value="80" oninput="uVal('dim', this.value)"></div>
+                <div class="fader-box"><label>Pan</label><input type="range" class="slider-v" id="val-pan" min="-150" max="150" value="0" oninput="uVal('pan', this.value)"></div>
+                <div class="fader-box"><label>Tilt</label><input type="range" class="slider-v" id="val-tilt" min="-150" max="150" value="-10" oninput="uVal('tilt', this.value)"></div>
+                <div class="fader-box"><label>Zoom</label><input type="range" class="slider-v" id="val-zoom" min="5" max="150" value="40" oninput="uVal('zoom', this.value)"></div>
+                <div class="fader-box"><label style="color:#0f0">Space</label><input type="range" class="slider-v" id="val-space" min="2" max="40" value="12" oninput="uSpace(this.value)"></div>
+                <div class="fader-box"><label style="color:#ff0">POS X</label><input type="range" class="slider-v" id="val-posX" min="-150" max="150" value="0" oninput="uPos('x', this.value)"></div>
+                <div class="fader-box"><label style="color:#ff0">POS Y</label><input type="range" class="slider-v" id="val-posY" min="-20" max="80" value="10" oninput="uPos('y', this.value)"></div>
+                <div class="fader-box"><label style="color:#f0a">Rot</label><input type="range" class="slider-v" id="val-rot" min="0" max="100" value="20" oninput="uVal('rot', this.value)"></div>
+                <div class="fader-box"><label style="color:#f0f">Rain</label><input type="range" class="slider-v" id="val-rainbow" min="0" max="100" value="0" oninput="uVal('rainbow', this.value)"></div>
+            </div>
+            
+            <div class="settings-motion-row">
+                <!-- Motion FX Grid dengan Slider Kecepatan Mandiri -->
+                <div class="motion-grid">
+                    <div class="fx-control-card">
+                        <button class="mini-fx-btn" id="fx-circle" onclick="tFX('circle')">CIRCLE</button>
+                        <span class="fx-speed-label">SPEED: <span id="val-circle-spd-txt">100%</span></span>
+                        <input type="range" class="fx-speed-slider" id="val-circle-spd" min="10" max="300" value="100" oninput="updateFxSpeed('circle', this.value)">
+                    </div>
+                    
+                    <div class="fx-control-card">
+                        <button class="mini-fx-btn" id="fx-circleS" onclick="tFX('circleS')">MIRROR CIR</button>
+                        <span class="fx-speed-label">SPEED: <span id="val-circleS-spd-txt">100%</span></span>
+                        <input type="range" class="fx-speed-slider" id="val-circleS-spd" min="10" max="300" value="100" oninput="updateFxSpeed('circleS', this.value)">
+                    </div>
+                    
+                    <div class="fx-control-card">
+                        <button class="mini-fx-btn" id="fx-pargoy" onclick="tFX('pargoy')">PARGOY</button>
+                        <span class="fx-speed-label">SPEED: <span id="val-pargoy-spd-txt">100%</span></span>
+                        <input type="range" class="fx-speed-slider" id="val-pargoy-spd" min="10" max="300" value="100" oninput="updateFxSpeed('pargoy', this.value)">
+                    </div>
+                    
+                    <button class="btn-reset" onclick="resetMixer()">RESET</button>
+                </div>
+                
+                <div class="sliders-h-row">
+                    <div class="setting-col"><label>SMOOTH (SEQ)</label><input type="range" class="slider-h" id="val-smooth" min="0" max="100" value="60"></div>
+                    <div class="setting-col"><label style="color:#f0f">COLOR SMOOTH</label><input type="range" class="slider-h" id="color-smooth" min="0" max="100" value="80"></div>
+                    <div class="setting-col"><label>DELAY</label><input type="range" class="slider-h" id="val-delay" min="0" max="100" value="30"></div>
+                    <div class="setting-col"><label>SPEED</label><input type="range" class="slider-h" id="val-speed" min="1" max="200" value="100"></div>
+                    <div class="setting-col"><label>SPREAD</label><input type="range" class="slider-h" id="val-spread" min="0" max="200" value="100"></div>
+                </div>
+
+                <div class="audio-row">
+                    <div class="audio-controls">
+                        <button class="audio-btn" onclick="document.getElementById('audio-input').click()">UPLOAD</button>
+                        <button class="audio-btn" id="audio-play-btn" onclick="toggleAudio()">PLAY</button>
+                        <input type="file" id="audio-input" accept="audio/*" onchange="handleAudioUpload(this)">
+                    </div>
+                    <div id="audio-filename" style="font-size: 8px; overflow: hidden; white-space: nowrap; max-width: 60px;">NO FILE</div>
+                    <div id="audio-visualizer"></div>
+                    <div class="setting-col" style="min-width: 50px;">
+                        <input type="range" class="slider-h" id="audio-vol" min="0" max="100" value="80" oninput="updateAudioVol(this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- SYSTEM RIGGING CONTROL PANEL -->
+            <div class="settings-motion-row" style="border: 1px solid #fff; margin-top: 8px;">
+                <div style="font-size: 10px; color: #fff; font-weight: bold; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
+                    <span>RIGGING STRUCTURE (WHITE TRUSS)</span>
+                    <span id="truss-selection-label" style="color: #0ff;">ALL RIGS</span>
+                </div>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px;">
+                    <button class="audio-btn" style="background:#222; border-color:#fff; color:#fff;" onclick="changeTrussCount(-1)">- RIG</button>
+                    <span id="truss-qty-val" style="font-size: 11px; font-weight: bold; color: #0ff; width: 30px; text-align: center;">2</span>
+                    <button class="audio-btn" style="background:#222; border-color:#fff; color:#fff;" onclick="changeTrussCount(1)">+ RIG</button>
+                    <div style="display:flex; gap: 4px; overflow-x: auto; flex: 1; padding: 2px 0;" id="truss-select-list"></div>
+                </div>
+                <div class="sliders-h-row">
+                    <div class="setting-col">
+                        <label style="color:#fff">POS X</label>
+                        <input type="range" class="slider-h" id="rig-posX" min="-150" max="150" value="0" oninput="uRig('x', this.value)">
+                    </div>
+                    <div class="setting-col">
+                        <label style="color:#fff">POS Y</label>
+                        <input type="range" class="slider-h" id="rig-posY" min="-10" max="50" value="14" oninput="uRig('y', this.value)">
+                    </div>
+                    <div class="setting-col">
+                        <label style="color:#fff">ROTATION (X)</label>
+                        <input type="range" class="slider-h" id="rig-rotX" min="-180" max="180" value="0" oninput="uRig('rotX', this.value)">
+                    </div>
+                    <div class="setting-col">
+                        <label style="color:#fff">ROTATION (Y)</label>
+                        <input type="range" class="slider-h" id="rig-rot" min="-180" max="180" value="0" oninput="uRig('rot', this.value)">
+                    </div>
+                    <div class="setting-col">
+                        <label style="color:#fff">LENGTH</label>
+                        <input type="range" class="slider-h" id="rig-len" min="10" max="200" value="100" oninput="uRig('len', this.value)">
+                    </div>
+                    <div class="setting-col">
+                        <label style="color:#fff">SCALE/SIZE</label>
+                        <input type="range" class="slider-h" id="rig-scale" min="2" max="15" value="4" oninput="uRig('scale', this.value)">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel-wheels">
+            <div class="section-label">MASTER STROBE</div>
+            <div class="strobe-unit">
+                <button class="btn-strobe-big" id="btn-sLR" onclick="tFX('sLR')">L-R SWIPE</button>
+                <input type="range" id="spd-sLR" class="strobe-spd" min="5" max="100" value="25">
+            </div>
+            <div class="strobe-unit">
+                <button class="btn-strobe-big" id="btn-sCt" onclick="tFX('sCt')">COUNTER</button>
+                <input type="range" id="spd-sCt" class="strobe-spd" min="5" max="100" value="25">
+            </div>
+            <div class="strobe-unit">
+                <button class="btn-strobe-big" id="btn-sOdd" onclick="tFX('sOdd')">ODD-EVEN</button>
+                <input type="range" id="spd-sOdd" class="strobe-spd" min="5" max="100" value="25">
+            </div>
+            <div class="strobe-unit">
+                <button class="btn-strobe-big" id="btn-sAll" onclick="tFX('sAll')">FLASH ALL</button>
+                <input type="range" id="spd-sAll" class="strobe-spd" min="10" max="200" value="60">
+            </div>
+
+            <div class="section-label">MODE / GOBO</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:2px;">
+                <button class="btn-wheel active" id="btn-beam" onclick="sMode('beam')">BEAM</button>
+                <button class="btn-wheel" id="btn-prism" onclick="sMode('prism')">PRISM</button>
+                <button class="btn-wheel" id="btn-fan" onclick="sMode('fan')">FAN</button>
+                <button class="btn-wheel" id="btn-dots" onclick="sMode('dots')">DOTS</button>
+                <button class="btn-wheel" id="btn-sb-pink" onclick="tSunburst('pink')">PINK SB</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let scene, camera, renderer, lamps = [], minibrute;
+    let selectedFixtures = [-1]; 
+    let isMinibruteActive = false; 
+    let isMinibruteSelected = false; 
+    let isRecording = false;
+    let isColorRecording = false;
+    let isSceneRecording = false; 
+    
+    let chaseData = Array.from({length: 12}, () => []);
+    let activeChaseIdx = -1;
+    let currentStepIdx = 0;
+    let stepTimer = 0;
+
+    let sceneChaseData = Array.from({length: 10}, () => []);
+    let activeSceneIdx = -1;
+    let currentSceneStepIdx = 0;
+    let sceneStepTimer = 0;
+
+    let colorChaseData = Array.from({length: 8}, () => []);
+    let activeColorChaseIdx = -1;
+
+    let fxState = { circle:false, circleS:false, pargoy:false, sLR:false, sCt:false, sOdd:false, sAll:false };
+    
+    // Kecepatan Individual FX Gerakan Otomatis (Default 1.0 / 100%)
+    let fxSpeeds = {
+        circle: 1.0,
+        circleS: 1.0,
+        pargoy: 1.0
+    };
+
+    let fixCount = 6;
+    let globalSpacing = 12;
+    let masterX = 0;
+    let masterY = 12;
+
+    // Rigging State Variables
+    let trusses = [];
+    let selectedTrusses = [-1]; // -1 represents ALL
+
+    let audioContext, audioSource, audioAnalyzer, audioDataArray, audioPlayer;
+    let isAudioPlaying = false;
+    const VIS_BARS = 30;
+    const SB_COLOR = 0xff00ff; 
+
+    // Procedural Checkerboard Texture Generator
+    function createCheckerTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        
+        ctx.fillStyle = '#e1e1e1';
+        ctx.fillRect(0, 0, 128, 128);
+        
+        ctx.fillStyle = '#8f8f8f';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillRect(64, 64, 64, 64);
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(120, 120); 
+        return texture;
+    }
+
+    function init() {
+        const v = document.getElementById('viewport');
+        scene = new THREE.Scene();
+        
+        scene.background = new THREE.Color(0x1a1a1a);
+        scene.fog = new THREE.FogExp2(0x1a1a1a, 0.008); 
+        
+        camera = new THREE.PerspectiveCamera(60, v.clientWidth / v.clientHeight, 0.1, 1000);
+        camera.position.set(0, 30, 110); camera.lookAt(0, 5, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(v.clientWidth, v.clientHeight);
+        renderer.setClearColor(0x1a1a1a, 1);
+        v.appendChild(renderer.domElement);
+
+        const floorTexture = createCheckerTexture();
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(2000, 2000), 
+            new THREE.MeshStandardMaterial({ 
+                map: floorTexture, 
+                roughness: 0.85, 
+                metalness: 0.1 
+            })
+        );
+        floor.rotation.x = -Math.PI / 2; floor.position.y = -10; scene.add(floor);
+        
+        scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+
+        spawnBeams(fixCount);
+        createMinibrute();
+        spawnTrusses(2); 
+        createChaseButtons();
+        createColorChaseButtons();
+        createSceneButtons();
+        setupEvents();
+        initVisualizer();
+        renderColorSteps(); 
+        animate();
+    }
+
+    // High-visibility Procedural White Rigging Generator
+    function createTruss(length, size) {
+        const group = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffffff }); 
+        const thickness = 0.15;
+        
+        const chordGeom = new THREE.CylinderGeometry(thickness, thickness, length, 8);
+        chordGeom.rotateZ(Math.PI/2); 
+        
+        const offset = size / 2;
+        const positions = [
+            [0, -offset, -offset],
+            [0, offset, -offset],
+            [0, -offset, offset],
+            [0, offset, offset]
+        ];
+        
+        positions.forEach(pos => {
+            const chord = new THREE.Mesh(chordGeom, mat);
+            chord.position.set(...pos);
+            group.add(chord);
+        });
+        
+        const numSegments = Math.max(1, Math.round(length / (size * 1.5)));
+        const segmentLength = length / numSegments;
+        
+        for (let s = 0; s <= numSegments; s++) {
+            const x = -length/2 + s * segmentLength;
+            
+            const vertGeom = new THREE.CylinderGeometry(thickness * 0.8, thickness * 0.8, size, 8);
+            const v1 = new THREE.Mesh(vertGeom, mat); v1.position.set(x, 0, -offset); group.add(v1);
+            const v2 = new THREE.Mesh(vertGeom, mat); v2.position.set(x, 0, offset); group.add(v2);
+            
+            const horizGeom = new THREE.CylinderGeometry(thickness * 0.8, thickness * 0.8, size, 8);
+            horizGeom.rotateX(Math.PI/2);
+            const h1 = new THREE.Mesh(horizGeom, mat); h1.position.set(x, -offset, 0); group.add(h1);
+            const h2 = new THREE.Mesh(horizGeom, mat); h2.position.set(x, offset, 0); group.add(h2);
+            
+            if (s < numSegments) {
+                const xCenter = x + segmentLength / 2;
+                const diagLen = Math.sqrt(segmentLength*segmentLength + size*size);
+                const diagAngle = Math.atan2(size, segmentLength);
+                
+                const d1Geom = new THREE.CylinderGeometry(thickness * 0.6, thickness * 0.6, diagLen, 8);
+                d1Geom.rotateY(diagAngle);
+                const d1 = new THREE.Mesh(d1Geom, mat); d1.position.set(xCenter, -offset, 0); group.add(d1);
+                
+                const d2Geom = new THREE.CylinderGeometry(thickness * 0.6, thickness * 0.6, diagLen, 8);
+                d2Geom.rotateY(-diagAngle);
+                const d2 = new THREE.Mesh(d2Geom, mat); d2.position.set(xCenter, offset, 0); group.add(d2);
+
+                const d3Geom = new THREE.CylinderGeometry(thickness * 0.6, thickness * 0.6, diagLen, 8);
+                d3Geom.rotateZ(-diagAngle);
+                const d3 = new THREE.Mesh(d3Geom, mat); d3.position.set(xCenter, 0, -offset); group.add(d3);
+
+                const d4Geom = new THREE.CylinderGeometry(thickness * 0.6, thickness * 0.6, diagLen, 8);
+                d4Geom.rotateZ(diagAngle);
+                const d4 = new THREE.Mesh(d4Geom, mat); d4.position.set(xCenter, 0, offset); group.add(d4);
+            }
+        }
+        
+        return group;
+    }
+
+    function spawnTrusses(count) {
+        trusses.forEach(t => {
+            if(t.group) scene.remove(t.group);
+        });
+        trusses = [];
+        
+        for(let i = 0; i < count; i++) {
+            const defaultX = (i - (count-1)/2) * 45;
+            const defaultY = 14 + (i * 3);
+            const defaultZ = -25;
+            const defaultLen = 100;
+            const defaultSize = 4;
+            const defaultRot = 0;
+            const defaultRotX = 0;
+            
+            const group = createTruss(defaultLen, defaultSize);
+            group.position.set(defaultX, defaultY, defaultZ);
+            scene.add(group);
+            
+            trusses.push({
+                group: group,
+                x: defaultX,
+                y: defaultY,
+                z: defaultZ,
+                rotY: defaultRot,
+                rotX: defaultRotX,
+                length: defaultLen,
+                size: defaultSize
+            });
+        }
+        
+        document.getElementById('truss-qty-val').innerText = trusses.length;
+        selectedTrusses = [-1]; 
+        renderTrussSelectList();
+        updateTrussFaders();
+    }
+
+    function rebuildTrussMesh(tIdx) {
+        const t = trusses[tIdx];
+        if (!t) return;
+        
+        while(t.group.children.length > 0) {
+            const child = t.group.children[0];
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) child.material.dispose();
+            t.group.remove(child);
+        }
+        
+        const newMeshGroup = createTruss(t.length, t.size);
+        while(newMeshGroup.children.length > 0) {
+            t.group.add(newMeshGroup.children[0]);
+        }
+    }
+
+    function uRig(param, value) {
+        const val = parseFloat(value);
+        const indices = (selectedTrusses[0] === -1) ? trusses.map((_, i) => i) : selectedTrusses;
+        
+        indices.forEach(idx => {
+            const t = trusses[idx];
+            if (!t) return;
+            
+            if (param === 'x') { t.x = val; t.group.position.x = val; }
+            if (param === 'y') { t.y = val; t.group.position.y = val; }
+            if (param === 'rot') { t.rotY = val; t.group.rotation.y = THREE.MathUtils.degToRad(val); }
+            if (param === 'rotX') { t.rotX = val; t.group.rotation.x = THREE.MathUtils.degToRad(val); }
+            if (param === 'len') { t.length = val; rebuildTrussMesh(idx); }
+            if (param === 'scale') { t.size = val; rebuildTrussMesh(idx); }
+        });
+    }
+
+    function changeTrussCount(delta) {
+        let next = trusses.length + delta;
+        if(next < 1 || next > 20) return;
+        
+        const prevTrussesData = trusses.map(t => ({ x: t.x, y: t.y, z: t.z, rotY: t.rotY, rotX: t.rotX, length: t.length, size: t.size }));
+        
+        trusses.forEach(t => {
+            if(t.group) scene.remove(t.group);
+        });
+        trusses = [];
+        
+        for(let i = 0; i < next; i++) {
+            let tx, ty, tz, tRotY, tRotX, tLen, tSize;
+            if (i < prevTrussesData.length) {
+                tx = prevTrussesData[i].x;
+                ty = prevTrussesData[i].y;
+                tz = prevTrussesData[i].z;
+                tRotY = prevTrussesData[i].rotY;
+                tRotX = prevTrussesData[i].rotX || 0;
+                tLen = prevTrussesData[i].length;
+                tSize = prevTrussesData[i].size;
+            } else {
+                tx = (i - (next-1)/2) * 45;
+                ty = 14 + (i * 3);
+                tz = -25;
+                tRotY = 0;
+                tRotX = 0;
+                tLen = 100;
+                tSize = 4;
+            }
+            
+            const group = createTruss(tLen, tSize);
+            group.position.set(tx, ty, tz);
+            group.rotation.y = THREE.MathUtils.degToRad(tRotY);
+            group.rotation.x = THREE.MathUtils.degToRad(tRotX);
+            scene.add(group);
+            
+            trusses.push({
+                group: group,
+                x: tx,
+                y: ty,
+                z: tz,
+                rotY: tRotY,
+                rotX: tRotX,
+                length: tLen,
+                size: tSize
+            });
+        }
+        
+        document.getElementById('truss-qty-val').innerText = trusses.length;
+        selectedTrusses = [-1]; 
+        renderTrussSelectList();
+        updateTrussFaders();
+    }
+
+    function renderTrussSelectList() {
+        const container = document.getElementById('truss-select-list');
+        if (!container) return;
+        container.innerHTML = '';
+        
+        const allBtn = document.createElement('button');
+        allBtn.className = 'btn-wheel' + (selectedTrusses.includes(-1) ? ' active' : '');
+        allBtn.innerText = 'ALL RIGS';
+        allBtn.style.padding = '4px 8px';
+        allBtn.style.fontSize = '8px';
+        allBtn.style.flexShrink = '0';
+        allBtn.onclick = () => {
+            selectedTrusses = [-1];
+            renderTrussSelectList();
+            updateTrussFaders();
+        };
+        container.appendChild(allBtn);
+        
+        trusses.forEach((_, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-wheel' + (selectedTrusses.includes(i) ? ' active' : '');
+            btn.innerText = `RIG ${i+1}`;
+            btn.style.padding = '4px 8px';
+            btn.style.fontSize = '8px';
+            btn.style.flexShrink = '0';
+            btn.onclick = () => {
+                if(selectedTrusses.includes(-1)) selectedTrusses = [];
+                if(selectedTrusses.includes(i)) {
+                    selectedTrusses = selectedTrusses.filter(x => x !== i);
+                } else {
+                    selectedTrusses.push(i);
+                }
+                if(selectedTrusses.length === 0) selectedTrusses = [-1];
+                renderTrussSelectList();
+                updateTrussFaders();
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function updateTrussFaders() {
+        const sX = document.getElementById('rig-posX');
+        const sY = document.getElementById('rig-posY');
+        const sR = document.getElementById('rig-rot');
+        const sRX = document.getElementById('rig-rotX');
+        const sL = document.getElementById('rig-len');
+        const sS = document.getElementById('rig-scale');
+        const label = document.getElementById('truss-selection-label');
+        
+        if (selectedTrusses[0] === -1) {
+            label.innerText = 'ALL RIGS';
+            if (trusses[0]) {
+                sX.value = trusses[0].x;
+                sY.value = trusses[0].y;
+                sR.value = trusses[0].rotY;
+                sRX.value = trusses[0].rotX || 0;
+                sL.value = trusses[0].length;
+                sS.value = trusses[0].size;
+            }
+        } else {
+            label.innerText = `RIG: ${selectedTrusses.map(x => x+1).join(', ')}`;
+            const t = trusses[selectedTrusses[0]];
+            if (t) {
+                sX.value = t.x;
+                sY.value = t.y;
+                sR.value = t.rotY;
+                sRX.value = t.rotX || 0;
+                sL.value = t.length;
+                sS.value = t.size;
+            }
+        }
+    }
+
+    function spawnBeams(count) {
+        for(let i=0; i<count; i++) {
+            const x = (i - (count-1)/2) * globalSpacing;
+            const s = { 
+                dim: 0.8, pan: 0, tilt: -0.2, zoom: 40, mode: 'beam', rainbow: 0, sunburst: 'off', 
+                posX: x, posY: 12, rot: 20, curPan: 0, curTilt: 0, curDim: 0, curRot: 0, curZoom: 40, 
+                targetX: x, targetY: 12, curGoboX: 0, targetGoboX: 0,
+                colorSteps: [{ color: '#ffffff', speed: 1.0 }],
+                curColStepIdx: 0,
+                colStepTimer: 0,
+                activeColor: new THREE.Color(0xffffff)
+            };
+            createLamp(s, i);
+            lamps[i].state = s;
+        }
+        renderFixList();
+    }
+
+    function createLamp(st, index) {
+        const group = new THREE.Group(); group.position.set(st.posX, st.posY, -25);
+        const head = new THREE.Group(); group.add(head);
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.0, 4.2, 16), new THREE.MeshStandardMaterial({color: 0x111111}));
+        body.rotation.x = Math.PI/2; head.add(body);
+        const lensGeom = new THREE.SphereGeometry(1.5, 32, 16, 0, Math.PI*2, 0, Math.PI/2);
+        const lensMat = new THREE.MeshPhongMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.9, shininess: 200, emissive: 0x111111 });
+        const lens = new THREE.Mesh(lensGeom, lensMat);
+        lens.rotation.x = Math.PI/2; lens.position.z = 2.0;
+        head.add(lens);
+        const emitter = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0}));
+        emitter.position.z = 1.98; head.add(emitter);
+        const wc = new THREE.Group(); wc.position.z = 2.05; head.add(wc);
+
+        const createGlowCylinder = (radius, length, opacity, color = 0xffffff) => {
+            const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+            const c = new THREE.Mesh(new THREE.CylinderGeometry(radius, 0.05, length, 32, 1, true), mat);
+            c.geometry.translate(0, length/2, 0); c.geometry.rotateX(Math.PI/2);
+            return c;
+        };
+
+        const beamGroup = new THREE.Group(); wc.add(beamGroup);
+        const beamShell = createGlowCylinder(8, 150, 0.55); 
+        const beamPink = createGlowCylinder(7.4, 149, 1.0, SB_COLOR);
+        beamPink.visible = false;
+        beamGroup.add(beamShell, beamPink);
+
+        const prismContainer = new THREE.Group(); prismContainer.position.x = 15; wc.add(prismContainer);
+        const prisms = [], pPinkCores = [];
+        for(let i=0; i<6; i++) {
+            const pg = new THREE.Group();
+            const pShell = createGlowCylinder(3.5, 140, 0.45);
+            const pPink = createGlowCylinder(3.0, 139, 1.0, SB_COLOR);
+            pPink.visible = false; pg.add(pShell, pPink);
+            pg.userData = { angle: (i/6)*Math.PI*2 };
+            prismContainer.add(pg); prisms.push(pg); pPinkCores.push(pPink);
+        }
+
+        const fanContainer = new THREE.Group(); fanContainer.position.x = 30; wc.add(fanContainer);
+        const fans = [], fPinkCores = [];
+        for(let i=0; i<5; i++) {
+            const fg = new THREE.Group();
+            const fShell = createGlowCylinder(3.5, 140, 0.45);
+            const fPink = createGlowCylinder(3.0, 139, 1.0, SB_COLOR);
+            fPink.visible = false; fg.add(fShell, fPink);
+            fg.userData = { offset: i-2 };
+            fanContainer.add(fg); fans.push(fg); fPinkCores.push(fPink);
+        }
+
+        const dotsContainer = new THREE.Group(); dotsContainer.position.x = 45; wc.add(dotsContainer);
+        const dots = [], dPinkCores = [];
+        for(let i=0; i<12; i++) {
+            const dg = new THREE.Group();
+            const dShell = createGlowCylinder(1.5, 140, 0.4);
+            const dPink = createGlowCylinder(1.2, 139, 1.0, SB_COLOR);
+            dPink.visible = false; dg.add(dShell, dPink);
+            dg.userData = { angle: (i/12)*Math.PI*2 };
+            dotsContainer.add(dg); dots.push(dg); dPinkCores.push(dPink);
+        }
+
+        scene.add(group);
+        lamps.push({ group, head, lens, emitter, wc, beamGroup, prismContainer, fanContainer, dotsContainer, beamShell, beamPink, prisms, pPinkCores, fans, fPinkCores, dots, dPinkCores, originalIndex: index });
+    }
+
+    function createMinibrute() {
+        const g = new THREE.Group(); g.position.set(0, 20, -15);
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 1.6), new THREE.MeshStandardMaterial({color: 0x111111}));
+        g.add(chassis);
+        const lensGeom = new THREE.CylinderGeometry(1.4, 1.4, 1.0, 32);
+        const positions = [[-2.0, 2.0, 0.4], [2.0, 2.0, 0.4], [-2.0, -2.0, 0.4], [2.0, -2.0, 0.4]];
+        const glows = [];
+        const lampsMesh = [];
+        positions.forEach(pos => {
+            const eyeGroup = new THREE.Group(); eyeGroup.position.set(...pos);
+            const ring = new THREE.Mesh(lensGeom, new THREE.MeshStandardMaterial({color: 0x222222, metalness: 0.8})); 
+            ring.rotation.x = Math.PI/2; eyeGroup.add(ring);
+            const lampSurface = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshStandardMaterial({color: 0x333333, emissive: 0x000000, transparent: true}));
+            lampSurface.position.z = 0.51; eyeGroup.add(lampSurface); lampsMesh.push(lampSurface);
+            const glow = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshBasicMaterial({color: 0xffffaa, transparent: true, opacity: 0, blending: THREE.AdditiveBlending}));
+            glow.position.z = 0.55; eyeGroup.add(glow); glows.push(glow);
+            g.add(eyeGroup);
+        });
+        const l = new THREE.SpotLight(0xffffff, 0, 500, Math.PI/2.8, 0.6);
+        l.position.set(0, 0, 1);
+        const t = new THREE.Object3D(); t.position.set(0, 0, 100);
+        g.add(t); l.target = t; g.add(l);
+        scene.add(g);
+        minibrute = { group: g, light: l, targetX: 0, targetY: 20, glows: glows, surfaces: lampsMesh };
+    }
+
+    function setupEvents() {
+        const btn = document.getElementById('fix-minibrute');
+        const start = (e) => { e.preventDefault(); isMinibruteActive = true; };
+        const end = () => { isMinibruteActive = false; };
+        btn.addEventListener('mousedown', start); btn.addEventListener('mouseup', end);
+        btn.addEventListener('touchstart', start); btn.addEventListener('touchend', end);
+    }
+
+    function renderFixList() {
+        const c = document.getElementById('fix-list'); c.innerHTML = '';
+        lamps.forEach((_, i) => {
+            const b = document.createElement('button');
+            b.className = `btn-fix ${selectedFixtures.includes(i)?'active':''}`;
+            b.innerText = `MH${i+1}`; b.onclick = () => selFix(i);
+            c.appendChild(b);
+        });
+    }
+
+    function selAll() { 
+        selectedFixtures = [-1]; isMinibruteSelected = false; 
+        renderFixList(); 
+        document.getElementById('fix-all').className='btn-fix active'; 
+        document.getElementById('sel-minibrute').className = ''; 
+        updateFaderLevels(); renderColorSteps(); 
+    }
+
+    function selFix(i) {
+        if(selectedFixtures[0]===-1) selectedFixtures = [];
+        isMinibruteSelected = false;
+        if(selectedFixtures.includes(i)) selectedFixtures = selectedFixtures.filter(x=>x!==i);
+        else selectedFixtures.push(i);
+        if(selectedFixtures.length===0) selAll(); else document.getElementById('fix-all').className='btn-fix';
+        document.getElementById('sel-minibrute').className = '';
+        renderFixList(); updateFaderLevels(); renderColorSteps();
+    }
+
+    function toggleMinibruteSelection() {
+        isMinibruteSelected = !isMinibruteSelected;
+        if(isMinibruteSelected) { selectedFixtures = []; document.getElementById('fix-all').className='btn-fix'; document.getElementById('sel-minibrute').className = 'active'; renderFixList(); }
+        else { selAll(); }
+        updateFaderLevels();
+    }
+
+    function updateFaderLevels() {
+        const sX = document.getElementById('val-posX'), sY = document.getElementById('val-posY'), sP = document.getElementById('val-pan'), sT = document.getElementById('val-tilt'), sD = document.getElementById('val-dim'), sZ = document.getElementById('val-zoom');
+        if(isMinibruteSelected) { sX.value = minibrute.targetX; sY.value = minibrute.targetY; }
+        else if (selectedFixtures[0] === -1) { sX.value = masterX; sY.value = masterY; sP.value = lamps[0].state.pan * 50; sT.value = lamps[0].state.tilt * 50; sD.value = lamps[0].state.dim * 100; sZ.value = lamps[0].state.zoom; }
+        else { const first = lamps[selectedFixtures[0]].state; sX.value = first.targetX; sY.value = first.targetY; sP.value = first.pan * 50; sT.value = first.tilt * 50; sD.value = first.dim * 100; sZ.value = first.zoom; }
+    }
+
+    function uVal(t, v) {
+        let val = parseFloat(v);
+        const apply = (s) => {
+            if(t==='dim') s.dim = val/100;
+            if(t==='pan') s.pan = val/50;
+            if(t==='tilt') s.tilt = val/50;
+            if(t==='zoom') s.zoom = val;
+            if(t==='rot') s.rot = val;
+            if(t==='rainbow') { s.rainbow = val; if(val > 0) s.sunburst = 'off'; }
+        };
+        if(selectedFixtures[0]===-1) lamps.forEach(l => apply(l.state));
+        else selectedFixtures.forEach(i => apply(lamps[i].state));
+    }
+
+    function uSpace(v) { globalSpacing = parseFloat(v); if (selectedFixtures[0] === -1) { lamps.forEach((l, i) => { l.state.targetX = masterX + (i - (lamps.length-1)/2) * globalSpacing; }); } }
+    function uPos(axis, v) {
+        let val = parseFloat(v);
+        if (isMinibruteSelected) { if (axis === 'x') minibrute.targetX = val; if (axis === 'y') minibrute.targetY = val; }
+        else if (selectedFixtures[0] === -1) {
+            if (axis === 'x') masterX = val; if (axis === 'y') masterY = val;
+            lamps.forEach((l, i) => { if (axis === 'x') l.state.targetX = masterX + (i - (lamps.length-1)/2) * globalSpacing; if (axis === 'y') l.state.targetY = masterY; });
+        } else { selectedFixtures.forEach(i => { if (axis === 'x') lamps[i].state.targetX = val; if (axis === 'y') lamps[i].state.targetY = val; }); }
+    }
+
+    function sMode(m) { 
+        const indices = (selectedFixtures[0] === -1) ? lamps.map((_,i)=>i) : selectedFixtures;
+        indices.forEach(idx => { 
+            lamps[idx].state.mode = m; 
+            if(m === 'beam') lamps[idx].state.targetGoboX = 0; 
+            else if(m === 'prism') lamps[idx].state.targetGoboX = -15; 
+            else if(m === 'fan') lamps[idx].state.targetGoboX = -30; 
+            else if(m === 'dots') lamps[idx].state.targetGoboX = -45; 
+        }); 
+        updateButtons(); 
+    }
+    
+    function tSunburst(type) { 
+        const indices = (selectedFixtures[0] === -1) ? lamps.map((_,i)=>i) : selectedFixtures;
+        indices.forEach(idx => { 
+            const l = lamps[idx];
+            l.state.sunburst = (l.state.sunburst === type ? 'off' : type); 
+            if(l.state.sunburst !== 'off') l.state.rainbow = 0; 
+        }); 
+        updateButtons(); 
+    }
+
+    function tFX(f) { 
+        if(['sLR', 'sCt', 'sOdd', 'sAll'].includes(f)) { 
+            let cur = fxState[f]; 
+            ['sLR', 'sCt', 'sOdd', 'sAll'].forEach(k => fxState[k] = false); 
+            fxState[f] = !cur; 
+        }
+        else { 
+            let cur = fxState[f];
+            if(f === 'circle' || f === 'circleS' || f === 'pargoy') {
+                if(f === 'circle') { fxState.circleS = false; fxState.pargoy = false; }
+                if(f === 'circleS') { fxState.circle = false; fxState.pargoy = false; }
+                if(f === 'pargoy') { fxState.circle = false; fxState.circleS = false; }
+            }
+            fxState[f] = !cur; 
+            
+            if((f === 'circle' && fxState.circle) || (f === 'circleS' && fxState.circleS)) { 
+                lamps.forEach(l => { l.state.pan = 0; l.state.tilt = 0; }); 
+                updateFaderLevels(); 
+            } 
+        }
+        updateButtons();
+    }
+
+    // Fungsi pembaruan kecepatan FX individual dari slider
+    function updateFxSpeed(fxName, value) {
+        const val = parseFloat(value);
+        fxSpeeds[fxName] = val / 100;
+        document.getElementById(`val-${fxName}-spd-txt`).innerText = `${val}%`;
+    }
+
+    function toggleRecord() { isRecording = !isRecording; document.getElementById('rec-toggle').classList.toggle('active', isRecording); }
+    function toggleSceneRecord() { isSceneRecording = !isSceneRecording; document.getElementById('rec-scene-toggle').classList.toggle('active', isSceneRecording); }
+
+    function createChaseButtons() {
+        const c = document.getElementById('chase-slots'); c.innerHTML = '';
+        for(let i=0; i<12; i++) {
+            const steps = chaseData[i], b = document.createElement('button');
+            b.className = 'chase-btn' + (steps.length > 0 ? ' filled' : ''); b.innerHTML = `C${i+1}`;
+            if(steps.length > 0) { const badge = document.createElement('span'); badge.className = 'step-badge'; badge.innerText = steps.length; b.appendChild(badge); }
+            b.onclick = () => {
+                if(isRecording) { 
+                    const frame = { 
+                        states: JSON.parse(JSON.stringify(lamps.map(l=>l.state))), 
+                        fx: {...fxState}, mbX: minibrute.targetX, mbY: minibrute.targetY, mX: masterX, mY: masterY, sp: globalSpacing,
+                        spd: 1.0 
+                    }; 
+                    chaseData[i].push(frame); 
+                    createChaseButtons(); renderMoverFrames(i);
+                } else { 
+                    if(activeChaseIdx === i) { activeChaseIdx = -1; document.getElementById('mover-frame-manager').style.display='none'; }
+                    else { 
+                        activeChaseIdx = i; currentStepIdx = 0; stepTimer = 0;
+                        document.getElementById('mover-frame-manager').style.display='block';
+                        document.getElementById('chase-name-display').innerText = `CHASE ${i+1}`;
+                        renderMoverFrames(i);
+                    }
+                    updateButtons(); 
+                }
+            };
+            c.appendChild(b);
+        }
+    }
+
+    function renderMoverFrames(chaseIdx) {
+        const container = document.getElementById('mover-frames'); container.innerHTML = '';
+        const frames = chaseData[chaseIdx];
+        frames.forEach((frame, idx) => {
+            const div = document.createElement('div');
+            div.className = `frame-card ${ (activeChaseIdx === chaseIdx && currentStepIdx === idx) ? 'active' : '' }`;
+            div.innerHTML = `
+                <span style="font-size:7px;">ST ${idx+1}</span>
+                <input type="number" step="0.1" value="${frame.spd || 1.0}" onchange="updateMoverFrameSpd(${chaseIdx}, ${idx}, this.value)">
+                <button class="frame-del" onclick="delMoverFrame(${chaseIdx}, ${idx})">×</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    // Ganti variable speed frame chase
+    function updateMoverFrameSpd(cIdx, fIdx, val) { chaseData[cIdx][fIdx].spd = parseFloat(val); }
+    function delMoverFrame(cIdx, fIdx) { 
+        chaseData[cIdx].splice(fIdx, 1); 
+        if(chaseData[cIdx].length === 0) { activeChaseIdx = -1; document.getElementById('mover-frame-manager').style.display='none'; }
+        createChaseButtons(); renderMoverFrames(cIdx); 
+    }
+
+    function createSceneButtons() {
+        const c = document.getElementById('scene-slots'); c.innerHTML = '';
+        for(let i=0; i<10; i++) {
+            const steps = sceneChaseData[i], b = document.createElement('button');
+            b.className = 'scene-btn' + (steps.length > 0 ? ' filled' : ''); b.innerHTML = `GOBO ${i+1}`;
+            if(steps.length > 0) { const badge = document.createElement('span'); badge.className = 'step-badge'; badge.innerText = steps.length; b.appendChild(badge); }
+            b.onclick = () => {
+                if(isSceneRecording) {
+                    const frame = {
+                        data: lamps.map(l => ({ mode: l.state.mode, sunburst: l.state.sunburst, targetGoboX: l.state.targetGoboX })),
+                        spd: 1.0
+                    };
+                    sceneChaseData[i].push(frame);
+                    createSceneButtons(); renderGoboFrames(i);
+                } else {
+                    if(activeSceneIdx === i) { activeSceneIdx = -1; document.getElementById('gobo-frame-manager').style.display='none'; }
+                    else {
+                        activeSceneIdx = i; currentSceneStepIdx = 0; sceneStepTimer = 0;
+                        document.getElementById('gobo-frame-manager').style.display='block';
+                        document.getElementById('gobo-name-display').innerText = `GOBO ${i+1}`;
+                        renderGoboFrames(i);
+                    }
+                    updateButtons();
+                }
+            };
+            c.appendChild(b);
+        }
+    }
+
+    function renderGoboFrames(sceneIdx) {
+        const container = document.getElementById('gobo-frames'); container.innerHTML = '';
+        const frames = sceneChaseData[sceneIdx];
+        frames.forEach((frame, idx) => {
+            const div = document.createElement('div');
+            div.className = `frame-card ${ (activeSceneIdx === sceneIdx && currentSceneStepIdx === idx) ? 'active' : '' }`;
+            div.innerHTML = `
+                <span style="font-size:7px;">ST ${idx+1}</span>
+                <input type="number" step="0.1" value="${frame.spd || 1.0}" onchange="updateGoboFrameSpd(${sceneIdx}, ${idx}, this.value)">
+                <button class="frame-del" onclick="delGoboFrame(${sceneIdx}, ${idx})">×</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function updateGoboFrameSpd(sIdx, fIdx, val) { sceneChaseData[sIdx][fIdx].spd = parseFloat(val); }
+    function delGoboFrame(sIdx, fIdx) { 
+        sceneChaseData[sIdx].splice(fIdx, 1); 
+        if(sceneChaseData[sIdx].length === 0) { activeSceneIdx = -1; document.getElementById('gobo-frame-manager').style.display='none'; }
+        createSceneButtons(); renderGoboFrames(sIdx); 
+    }
+
+    function updateButtons() {
+        let refState = (selectedFixtures[0] === -1) ? lamps[0]?.state : lamps[selectedFixtures[0]]?.state;
+        if(!refState) return;
+        
+        document.querySelectorAll('.btn-wheel, .mini-fx-btn, .btn-strobe-big').forEach(b => {
+            const id = b.id.replace('btn-', '').replace('fx-', '');
+            if(id === 'beam' && refState.mode === 'beam') b.classList.add('active');
+            else if(id === 'prism' && refState.mode === 'prism') b.classList.add('active');
+            else if(id === 'fan' && refState.mode === 'fan') b.classList.add('active');
+            else if(id === 'dots' && refState.mode === 'dots') b.classList.add('active');
+            else if(id === 'sb-pink' && refState.sunburst === 'pink') b.classList.add('active');
+            else if(fxState[id]) b.classList.add('active');
+            else b.classList.remove('active');
+        });
+        document.querySelectorAll('.chase-btn').forEach((b, i) => { b.classList.toggle('active', i === activeChaseIdx); });
+        document.querySelectorAll('.col-chase-btn').forEach((b, i) => { b.classList.toggle('active', i === activeColorChaseIdx); });
+        document.querySelectorAll('.scene-btn').forEach((b, i) => { b.classList.toggle('active', i === activeSceneIdx); });
+    }
+
+    // Reset Mixer dengan Pengaman Rigging (Tidak Merusak Rigging)
+    function resetMixer() {
+        activeChaseIdx = -1; activeColorChaseIdx = -1; activeSceneIdx = -1;
+        lamps.forEach(l => { Object.assign(l.state, { dim:0.8, pan:0, tilt:-0.2, zoom:40, mode:'beam', rainbow:0, sunburst:'off', targetGoboX:0 }); });
+        fxState = { circle:false, circleS:false, pargoy:false, sLR:false, sCt:false, sOdd:false, sAll:false };
+        
+        // Atur ulang kontrol fader mixer ke kondisi default
+        masterX = 0;
+        masterY = 12;
+        globalSpacing = 12;
+        document.getElementById('val-space').value = 12;
+        
+        // Reset juga slider kecepatan individual
+        fxSpeeds = { circle: 1.0, circleS: 1.0, pargoy: 1.0 };
+        document.getElementById('val-circle-spd').value = 100;
+        document.getElementById('val-circle-spd-txt').innerText = '100%';
+        document.getElementById('val-circleS-spd').value = 100;
+        document.getElementById('val-circleS-spd-txt').innerText = '100%';
+        document.getElementById('val-pargoy-spd').value = 100;
+        document.getElementById('val-pargoy-spd-txt').innerText = '100%';
+        
+        selAll(); 
+        updateButtons(); 
+        createSceneButtons(); 
+        createChaseButtons();
+        
+        // Sembunyikan panel frame manager jika ada yang terbuka
+        document.getElementById('mover-frame-manager').style.display='none';
+        document.getElementById('gobo-frame-manager').style.display='none';
+        
+        // PENTING: Rigging (trusses) sengaja tidak di-spawn ulang di sini agar tetap pada posisinya
+        showStatus("Mixer Di-reset (Rigging Tetap Di Posisinya)");
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    // Loop animasi 3D Utama
+    function animate() {
+        requestAnimationFrame(animate);
+        const now = Date.now(), total = lamps.length;
+        const globalSpeed = parseFloat(document.getElementById('val-speed').value) / 100;
+        const smoothVal = parseFloat(document.getElementById('val-smooth').value) / 100;
+        const delay = parseFloat(document.getElementById('val-delay').value) / 100;
+        const spread = parseFloat(document.getElementById('val-spread').value) / 100;
+        const colorSmoothVal = parseFloat(document.getElementById('color-smooth').value) / 100;
+
+        if (isAudioPlaying && audioAnalyzer) {
+            audioAnalyzer.getByteFrequencyData(audioDataArray);
+            document.querySelectorAll('.vis-bar').forEach((bar, i) => { const val = audioDataArray[i % audioDataArray.length]; bar.style.height = (val / 255 * 100) + '%'; bar.style.background = `rgb(0, ${val}, ${255-val})`; });
+        }
+
+        lamps.forEach((l, i) => {
+            const s = l.state;
+            if(s.colorSteps.length > 0) {
+                const activeIdx = s.curColStepIdx, curNode = s.colorSteps[activeIdx], nextIdx = (activeIdx + 1) % s.colorSteps.length, nextNode = s.colorSteps[nextIdx];
+                let cFactor = (colorSmoothVal === 0) ? (s.colStepTimer > 0.95 ? 1 : 0) : Math.min(1, s.colStepTimer / Math.max(0.01, 1 - colorSmoothVal * 0.9));
+                s.activeColor.copy(new THREE.Color(curNode.color)).lerp(new THREE.Color(nextNode.color), cFactor);
+                s.colStepTimer += (0.01 * (curNode.speed || 1.0));
+                if(s.colStepTimer >= 1) { s.colStepTimer = 0; s.curColStepIdx = nextIdx; }
+            }
+        });
+
+        if(activeChaseIdx !== -1 && !isRecording) {
+            const seq = chaseData[activeChaseIdx], cur = seq[currentStepIdx], nIdx = (currentStepIdx + 1) % seq.length, next = seq[nIdx];
+            const t = stepTimer;
+            const stepSpd = cur.spd || 1.0;
+            
+            cur.states.forEach((_, j) => {
+                if(lamps[j] && cur.states[j] && next.states[j]) {
+                    const sA = cur.states[j], sB = next.states[j];
+                    let f = (smoothVal === 0) ? (t > 0.95 ? 1 : 0) : Math.min(1, t / Math.max(0.01, 1 - smoothVal * 0.9)); 
+                    lamps[j].state.pan = lerp(sA.pan, sB.pan, f); lamps[j].state.tilt = lerp(sA.tilt, sB.tilt, f);
+                    lamps[j].state.targetX = lerp(sA.targetX, sB.targetX, f); lamps[j].state.targetY = lerp(sA.targetY, sB.targetY, f);
+                    lamps[j].state.dim = lerp(sA.dim, sB.dim, f); lamps[j].state.zoom = lerp(sA.zoom, sB.zoom, f);
+                }
+            });
+            minibrute.targetX = lerp(cur.mbX, next.mbX, t); minibrute.targetY = lerp(cur.mbY, next.mbY, t); globalSpacing = lerp(cur.sp, next.sp, t);
+            
+            stepTimer += (globalSpeed * 0.04 * stepSpd); 
+            if(stepTimer >= 1) { 
+                stepTimer = 0; currentStepIdx = nIdx; 
+                renderMoverFrames(activeChaseIdx); 
+            }
+        }
+
+        if(activeSceneIdx !== -1 && !isSceneRecording) {
+            const seq = sceneChaseData[activeSceneIdx];
+            if(seq.length > 0) {
+                const cur = seq[currentSceneStepIdx], nIdx = (currentSceneStepIdx + 1) % seq.length, next = seq[nIdx];
+                const t = sceneStepTimer;
+                const stepSpd = cur.spd || 1.0;
+
+                lamps.forEach((l, j) => {
+                    const sA = cur.data[j], sB = next.data[j];
+                    if(sA && sB) {
+                        l.state.targetGoboX = lerp(sA.targetGoboX, sB.targetGoboX, t); 
+                        if(t > 0.5) { l.state.mode = sB.mode; l.state.sunburst = sB.sunburst; }
+                        else { l.state.mode = sA.mode; l.state.sunburst = sA.sunburst; }
+                    }
+                });
+
+                sceneStepTimer += (globalSpeed * 0.04 * stepSpd);
+                if(sceneStepTimer >= 1) { 
+                    sceneStepTimer = 0; currentSceneStepIdx = nIdx; 
+                    renderGoboFrames(activeSceneIdx); 
+                }
+            }
+        }
+
+        const lerpMotor = 0.28, lerpGobo = 0.12;
+        minibrute.group.position.x += (minibrute.targetX - minibrute.group.position.x) * lerpMotor;
+        minibrute.group.position.y += (minibrute.targetY - minibrute.group.position.y) * lerpMotor;
+        minibrute.light.intensity = isMinibruteActive ? 80 : 0;
+        minibrute.glows.forEach(g => g.material.opacity = isMinibruteActive ? 1.0 : 0);
+        minibrute.surfaces.forEach(s => s.material.emissive.setHex(isMinibruteActive ? 0xffffff : 0x000000));
+
+        const sLRIdx = Math.floor((now / (1000/parseInt(document.getElementById('spd-sLR').value))) % (total*2));
+        const sCtStep = Math.floor((now / (1000/parseInt(document.getElementById('spd-sCt').value))) % (Math.ceil(total/2)*2));
+        const sOddPh = Math.sin(now * (parseInt(document.getElementById('spd-sOdd').value)/150)) > 0;
+        const sAllPh = Math.sin(now * (parseInt(document.getElementById('spd-sAll').value)/100)) > 0;
+
+        lamps.forEach((l, i) => {
+            const s = l.state;
+            l.group.position.x += (s.targetX - l.group.position.x) * lerpMotor;
+            l.group.position.y += (s.targetY - l.group.position.y) * lerpMotor;
+
+            let d = isMinibruteActive ? 0 : s.dim;
+            if(!isMinibruteActive) {
+                if(fxState.sLR) d = (i === (sLRIdx < total ? sLRIdx : (total*2-1)-sLRIdx)) ? s.dim : 0;
+                else if(fxState.sCt) { const step = sCtStep < Math.ceil(total/2) ? sCtStep : (Math.ceil(total/2)*2-1)-sCtStep; d = (i === step || (total-1)-i === step) ? s.dim : 0; }
+                else if(fxState.sOdd) d = ((i%2===0 && sOddPh) || (i%2!==0 && !sOddPh)) ? s.dim : 0;
+                else if(fxState.sAll) d = sAllPh ? s.dim : 0;
+            }
+            s.curDim += (d - s.curDim) * 0.35; 
+
+            // Penerapan kecepatan individual FX (fxSpeeds) ke dalam hitungan waktu
+            const tMoveCircle = (now*0.001 * globalSpeed * fxSpeeds.circle) - (i * delay);
+            const tMoveCircleS = (now*0.001 * globalSpeed * fxSpeeds.circleS) - (i * delay);
+            const tMovePargoy = (now*0.001 * globalSpeed * fxSpeeds.pargoy) - (i * delay);
+            
+            let tp = s.pan, tt = s.tilt;
+            
+            if(fxState.circle) { 
+                tp += Math.cos(tMoveCircle*3)*0.8; 
+                tt += Math.sin(tMoveCircle*3)*0.8; 
+            }
+            
+            if(fxState.circleS) {
+                const isLeft = (i < total / 2); 
+                const dir = isLeft ? 1 : -1;    
+                
+                const symIdx = isLeft ? i : (total - 1 - i);
+                const tMoveSym = (now*0.001 * globalSpeed * fxSpeeds.circleS) - (symIdx * delay);
+                
+                tp += Math.cos(tMoveSym*3)*0.8 * dir; 
+                tt += Math.sin(tMoveSym*3)*0.8;       
+            }
+            
+            if(fxState.pargoy) { tt += Math.sin(tMovePargoy*5)*0.4; }
+            s.curPan += (tp - s.curPan) * lerpMotor; s.curTilt += (tt - s.curTilt) * lerpMotor; s.curZoom += (s.zoom - s.curZoom) * lerpMotor;
+            l.group.rotation.y = s.curPan; l.head.rotation.x = s.curTilt; s.curRot += s.rot * 0.01;
+            l.emitter.material.opacity = s.curDim * 0.98;
+            l.lens.material.emissiveIntensity = s.curDim * 20;
+
+            s.curGoboX += (s.targetGoboX - s.curGoboX) * lerpGobo;
+            l.wc.position.x = s.curGoboX;
+
+            const bA = Math.max(0, 1 - Math.abs(s.curGoboX - 0) / 4.0), pA = Math.max(0, 1 - Math.abs(s.curGoboX - (-15)) / 4.0), fA = Math.max(0, 1 - Math.abs(s.curGoboX - (-30)) / 4.0), dA = Math.max(0, 1 - Math.abs(s.curGoboX - (-45)) / 4.0);
+            let col = s.activeColor;
+            if(s.rainbow > 0) { col = new THREE.Color(); col.setHSL((now*0.0002 + i*0.1*s.rainbow/10) % 1, 1, 0.5); }
+            const isPSB = (s.sunburst === 'pink'), zs = s.curZoom / 40;
+
+            l.beamShell.material.color.set(isPSB ? 0xffffff : col); l.beamShell.material.opacity = s.curDim * 0.55 * bA;
+            l.beamPink.visible = isPSB && bA > 0.05; l.beamPink.material.opacity = s.curDim * 0.98 * bA;
+            l.beamShell.scale.set(zs, zs, 1); l.beamPink.scale.set(zs * 0.65, zs * 0.65, 1);
+
+            l.prisms.forEach((pg, idx) => {
+                const ang = pg.userData.angle + s.curRot; pg.rotation.set(Math.sin(ang)*(spread*0.3), Math.cos(ang)*(spread*0.3), 0);
+                const shell = pg.children[0], pink = l.pPinkCores[idx];
+                shell.material.color.set(isPSB ? 0xffffff : col); shell.material.opacity = s.curDim * 0.45 * pA;
+                pink.visible = isPSB && pA > 0.05; pink.material.opacity = s.curDim * 0.95 * pA;
+                shell.scale.set(zs*0.4, zs*0.4, 1); pink.scale.set(zs * 0.22, zs * 0.22, 1);
+            });
+            l.fanContainer.rotation.z = s.curRot;
+            l.fans.forEach((fg, idx) => {
+                fg.rotation.y = fg.userData.offset * (spread * 0.4);
+                const shell = fg.children[0], pink = l.fPinkCores[idx];
+                shell.material.color.set(isPSB ? 0xffffff : col); shell.material.opacity = s.curDim * 0.45 * fA;
+                pink.visible = isPSB && fA > 0.05; pink.material.opacity = s.curDim * 0.95 * fA;
+                shell.scale.set(zs*0.4, zs*0.4, 1); pink.scale.set(zs * 0.22, zs * 0.22, 1);
+            });
+            l.dotsContainer.rotation.z = s.curRot;
+            l.dots.forEach((dg, idx) => {
+                const ang = dg.userData.angle; dg.rotation.set(Math.sin(ang)*(spread*0.5), Math.cos(ang)*(spread*0.5), 0);
+                const shell = dg.children[0], pink = l.dPinkCores[idx];
+                shell.material.color.set(isPSB ? 0xffffff : col); shell.material.opacity = s.curDim * 0.4 * dA;
+                pink.visible = isPSB && dA > 0.05; pink.material.opacity = s.curDim * 0.9 * dA;
+                shell.scale.set(zs*0.2, zs*0.2, 1); pink.scale.set(zs * 0.12, zs * 0.12, 1);
+            });
+        });
+        renderer.render(scene, camera);
+    }
+
+    function initVisualizer() {
+        const vis = document.getElementById('audio-visualizer');
+        for(let i=0; i<VIS_BARS; i++) {
+            const bar = document.createElement('div'); bar.className = 'vis-bar'; vis.appendChild(bar);
+        }
+    }
+
+    function handleAudioUpload(input) {
+        if (input.files && input.files[0]) {
+            const file = input.files[0]; document.getElementById('audio-filename').innerText = file.name.toUpperCase();
+            if(audioPlayer) { audioPlayer.pause(); isAudioPlaying = false; }
+            audioPlayer = new Audio(); audioPlayer.src = URL.createObjectURL(file); audioPlayer.loop = true;
+            audioPlayer.volume = document.getElementById('audio-vol').value / 100;
+            if(!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            audioSource = audioContext.createMediaElementSource(audioPlayer);
+            audioAnalyzer = audioContext.createAnalyser(); audioSource.connect(audioAnalyzer); audioAnalyzer.connect(audioContext.destination);
+            audioAnalyzer.fftSize = 64; audioDataArray = new Uint8Array(audioAnalyzer.frequencyBinCount);
+            document.getElementById('audio-play-btn').innerText = "PLAY"; isAudioPlaying = false;
+        }
+    }
+
+    function toggleAudio() {
+        if(!audioPlayer) return;
+        if(audioContext.state === 'suspended') audioContext.resume();
+        if(isAudioPlaying) { audioPlayer.pause(); document.getElementById('audio-play-btn').innerText = "PLAY"; }
+        else { audioPlayer.play(); document.getElementById('audio-play-btn').innerText = "PAUSE"; }
+        isAudioPlaying = !isAudioPlaying;
+    }
+
+    // Perbaikan kontrol volume
+    function updateAudioVol(v) { if(audioPlayer) audioPlayer.volume = v/100; }
+
+    function changeFixCount(delta) {
+        let next = fixCount + delta; if(next < 1 || next > 12) return; fixCount = next;
+        document.getElementById('fix-qty-val').innerText = fixCount;
+        lamps.forEach(l => scene.remove(l.group)); lamps = []; spawnBeams(fixCount); selAll(); createSceneButtons(); createChaseButtons();
+    }
+
+    function addColorStep() { 
+        const targetIndices = selectedFixtures[0] === -1 ? lamps.map((_, i) => i) : selectedFixtures;
+        targetIndices.forEach(idx => { lamps[idx].state.colorSteps.push({ color: '#00ffff', speed: 1.0 }); });
+        renderColorSteps(); 
+    }
+
+    function removeColorStep(stepIdx) { 
+        const targetIndices = selectedFixtures[0] === -1 ? lamps.map((_, i) => i) : selectedFixtures;
+        targetIndices.forEach(idx => { if(lamps[idx].state.colorSteps.length <= 1) return; lamps[idx].state.colorSteps.splice(stepIdx, 1); });
+        renderColorSteps(); 
+    }
+
+    function updateColorValue(stepIdx, val) { 
+        const targetIndices = selectedFixtures[0] === -1 ? lamps.map((_, i) => i) : selectedFixtures;
+        targetIndices.forEach(idx => { if(lamps[idx].state.colorSteps[stepIdx]) lamps[idx].state.colorSteps[stepIdx].color = val; });
+    }
+
+    function updateColorSpeed(stepIdx, val) { 
+        const targetIndices = selectedFixtures[0] === -1 ? lamps.map((_, i) => i) : selectedFixtures;
+        const spd = parseFloat(val) || 1.0;
+        targetIndices.forEach(idx => { if(lamps[idx].state.colorSteps[stepIdx]) lamps[idx].state.colorSteps[stepIdx].speed = spd; });
+    }
+
+    function renderColorSteps() {
+        const container = document.getElementById('color-engine-container'); container.innerHTML = '';
+        const idxToGet = (selectedFixtures[0] === -1) ? 0 : selectedFixtures[0];
+        if (!lamps[idxToGet]) return;
+        const displaySteps = lamps[idxToGet].state.colorSteps;
+        const displayIdx = lamps[idxToGet].state.curColStepIdx;
+
+        displaySteps.forEach((step, i) => {
+            const div = document.createElement('div'); div.className = `color-step-node ${i === displayIdx ? 'active' : ''}`;
+            div.innerHTML = `
+                <input type="color" class="color-input-mini" value="${step.color}" oninput="updateColorValue(${i}, this.value)">
+                <input type="number" class="color-step-speed" value="${step.speed}" step="0.1" min="0.1" oninput="updateColorSpeed(${i}, this.value)">
+                <span style="position:absolute; top:2px; right:4px; cursor:pointer; color:#f55; font-weight:bold;" onclick="removeColorStep(${i})">×</span>`;
+            container.appendChild(div);
+        });
+    }
+
+    function toggleColorRecord() { isColorRecording = !isColorRecording; document.getElementById('rec-color-toggle').classList.toggle('active', isColorRecording); }
+
+    function createColorChaseButtons() {
+        const c = document.getElementById('color-chase-slots'); c.innerHTML = '';
+        for(let i=0; i<8; i++) {
+            const b = document.createElement('button'); b.className = 'col-chase-btn' + (colorChaseData[i].length > 0 ? ' filled' : ''); b.innerHTML = i+1;
+            b.onclick = () => {
+                if(isColorRecording) { colorChaseData[i] = lamps.map(l => JSON.parse(JSON.stringify(l.state.colorSteps))); createColorChaseButtons(); } 
+                else if(colorChaseData[i].length > 0) {
+                    activeColorChaseIdx = (activeColorChaseIdx === i ? -1 : i);
+                    if(activeColorChaseIdx !== -1) lamps.forEach((l, idx) => { if(colorChaseData[i][idx]) { l.state.colorSteps = JSON.parse(JSON.stringify(colorChaseData[i][idx])); l.state.curColStepIdx = 0; l.state.colStepTimer = 0; } });
+                    updateButtons(); renderColorSteps();
+                }
+            };
+            c.appendChild(b);
+        }
+    }
+
+    function showStatus(msg, isError = false) {
+        const el = document.getElementById('status-msg');
+        el.innerText = msg;
+        el.style.color = isError ? '#f00' : '#0f0';
+        setTimeout(() => { if(el.innerText === msg) el.innerText = ''; }, 4000);
+    }
+
+    // =========================================================
+    // FITUR SIMPAN & MUAT PROJECT (LANGSUNG DOWNLOAD TANPA LAG)
+    // =========================================================
+    
+    function saveProject() {
+        try {
+            // Struktur data project JSON
+            const project = {
+                version: "6.1",
+                timestamp: Date.now(),
+                fixCount: fixCount,
+                globalSpacing: globalSpacing,
+                masterX: masterX,
+                masterY: masterY,
+                fxState: fxState,
+                fxSpeeds: fxSpeeds,
+                chaseData: chaseData,
+                sceneChaseData: sceneChaseData,
+                colorChaseData: colorChaseData,
+                
+                // Menyimpan setting truss / rigging
+                trusses: trusses.map(t => ({
+                    x: t.x,
+                    y: t.y,
+                    z: t.z,
+                    rotY: t.rotY,
+                    rotX: t.rotX,
+                    length: t.length,
+                    size: t.size
+                }))
+            };
+            
+            // Konversi objek JavaScript ke JSON String
+            const jsonString = JSON.stringify(project, null, 2);
+            
+            // Buat file Blob (Binary Large Object) agar data ditransfer dalam memori secara instan
+            const blob = new Blob([jsonString], { type: "application/json" });
+            
+            // Buat link download sementara
+            const url = URL.createObjectURL(blob);
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.href = url;
+            dlAnchorElem.download = `PhotonicMixer_Project_${new Date().toISOString().slice(0,10)}.json`;
+            
+            // Eksekusi klik otomatis untuk langsung men-download instan tanpa dialog browser eksternal
+            document.body.appendChild(dlAnchorElem);
+            dlAnchorElem.click();
+            
+            // Bersihkan sisa DOM dan lepas object URL dari memori
+            document.body.removeChild(dlAnchorElem);
+            URL.revokeObjectURL(url);
+            
+            showStatus("Project Berhasil Diunduh!");
+        } catch (err) {
+            console.error(err);
+            showStatus("Gagal Menyimpan Project!", true);
+        }
+    }
+
+    function loadProject(input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            try {
+                const project = JSON.parse(e.target.result);
+                
+                // Validasi data sederhana
+                if (!project.chaseData || !project.sceneChaseData || !project.colorChaseData) {
+                    throw new Error("Format file proyek tidak valid!");
+                }
+                
+                // Muat Jumlah Fixture & Spacing
+                fixCount = project.fixCount || 6;
+                globalSpacing = project.globalSpacing || 12;
+                masterX = project.masterX !== undefined ? project.masterX : 0;
+                masterY = project.masterY !== undefined ? project.masterY : 12;
+                document.getElementById('fix-qty-val').innerText = fixCount;
+                document.getElementById('val-space').value = globalSpacing;
+
+                // Membangun ulang fixture beam
+                lamps.forEach(l => scene.remove(l.group));
+                lamps = [];
+                spawnBeams(fixCount);
+                
+                // Muat Data Rekaman Chase, Gobo, dan Color Chase
+                chaseData = project.chaseData;
+                sceneChaseData = project.sceneChaseData;
+                colorChaseData = project.colorChaseData;
+                
+                // Muat Status FX Aktif & Kecepatan FX Individual
+                fxState = project.fxState || { circle:false, circleS:false, pargoy:false, sLR:false, sCt:false, sOdd:false, sAll:false };
+                if (project.fxSpeeds) {
+                    fxSpeeds = project.fxSpeeds;
+                    Object.keys(fxSpeeds).forEach(key => {
+                        const valSlider = Math.round(fxSpeeds[key] * 100);
+                        const sliderEl = document.getElementById(`val-${key}`);
+                        const textEl = document.getElementById(`val-${key}-txt`);
+                        if (sliderEl) sliderEl.value = valSlider;
+                        if (textEl) textEl.innerText = `${valSlider}%`;
+                    });
+                }
+                
+                // Muat Status Rigging (Trusses) jika ada
+                if (project.trusses && project.trusses.length > 0) {
+                    trusses.forEach(t => { if(t.group) scene.remove(t.group); });
+                    trusses = [];
+                    
+                    project.trusses.forEach((tData) => {
+                        const group = createTruss(tData.length, tData.size);
+                        group.position.set(tData.x, tData.y, tData.z);
+                        group.rotation.y = THREE.MathUtils.degToRad(tData.rotY || 0);
+                        group.rotation.x = THREE.MathUtils.degToRad(tData.rotX || 0);
+                        scene.add(group);
+                        
+                        trusses.push({
+                            group: group,
+                            x: tData.x,
+                            y: tData.y,
+                            z: tData.z,
+                            rotY: tData.rotY || 0,
+                            rotX: tData.rotX || 0,
+                            length: tData.length,
+                            size: tData.size
+                        });
+                    });
+                    
+                    document.getElementById('truss-qty-val').innerText = trusses.length;
+                    selectedTrusses = [-1]; 
+                    renderTrussSelectList();
+                    updateTrussFaders();
+                }
+
+                // Perbarui Tampilan UI Kontroler
+                activeChaseIdx = -1;
+                activeSceneIdx = -1;
+                activeColorChaseIdx = -1;
+                
+                selAll();
+                createChaseButtons();
+                createSceneButtons();
+                createColorChaseButtons();
+                updateButtons();
+                renderColorSteps();
+                
+                // Reset frame manager view
+                document.getElementById('mover-frame-manager').style.display='none';
+                document.getElementById('gobo-frame-manager').style.display='none';
+                
+                showStatus("Proyek Berhasil Dimuat!");
+            } catch (err) {
+                console.error(err);
+                showStatus("Gagal Membaca File Proyek!", true);
+            }
+        };
+        reader.readAsText(file);
+        input.value = '';
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
+
+```
